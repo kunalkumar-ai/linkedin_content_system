@@ -1,10 +1,12 @@
 # All sources here use free/no-key APIs or public RSS feeds.
 # See README for the one paid piece (Anthropic API calls in later pipeline stages).
 
+rss_lookback_days: 3  # some feeds (openai_blog, huggingface_blog) serve full history, not just recent posts
+
 rss_feeds:
   # Official AI lab blogs
-  - name: anthropic_news
-    url: https://www.anthropic.com/news/rss.xml
+  # NOTE: anthropic.com/news has no discoverable public RSS/Atom feed (checked
+  # page source directly, no <link rel="alternate"> anywhere) — dropped, not just untested.
   - name: openai_blog
     url: https://openai.com/blog/rss.xml
   - name: huggingface_blog
@@ -20,9 +22,9 @@ rss_feeds:
   - name: chip_huyen
     url: https://huyenchip.com/feed.xml
   - name: hamel_husain
-    url: https://hamel.dev/rss.xml
+    url: https://hamel.dev/index.xml
   - name: jason_liu
-    url: https://jxnl.co/rss.xml
+    url: https://jxnl.co/feed_rss_created.xml
   - name: lilian_weng
     url: https://lilianweng.github.io/index.xml
   - name: nathan_lambert
@@ -31,10 +33,10 @@ rss_feeds:
     url: https://sebastianraschka.com/rss_feed.xml
 
   # Newsletters
-  - name: the_batch
-    url: https://www.deeplearning.ai/the-batch/feed/
+  # NOTE: deeplearning.ai/the-batch has no discoverable public RSS/Atom feed
+  # (checked page source directly) — dropped, not just untested.
   - name: bens_bites
-    url: https://bensbites.beehiiv.com/feed
+    url: https://bensbites.com/feed
 
 apis:
   arxiv:
@@ -45,9 +47,12 @@ apis:
     base_url: https://hn.algolia.com/api/v1/search_by_date
     query: "LLM OR RAG OR agents OR AI"
   github_trending:
-    # unofficial API — https://github.com/huchenme/github-trending-api
-    base_url: https://gh-trending-api.herokuapp.com/repositories
+    # official GitHub REST Search API (free, no auth, 60 req/hr unauthenticated)
+    # https://docs.github.com/en/rest/search/search#search-repositories
+    base_url: https://api.github.com/search/repositories
     topics: [llm, rag, agents, ai]
+    lookback_days: 7
+    min_stars: 20
 
 notion:
   # requires NOTION_TOKEN env var + a page/database ID from the user — see notion_notes.py
