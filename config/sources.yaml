@@ -1,0 +1,54 @@
+# All sources here use free/no-key APIs or public RSS feeds.
+# See README for the one paid piece (Anthropic API calls in later pipeline stages).
+
+rss_feeds:
+  # Official AI lab blogs
+  - name: anthropic_news
+    url: https://www.anthropic.com/news/rss.xml
+  - name: openai_blog
+    url: https://openai.com/blog/rss.xml
+  - name: huggingface_blog
+    url: https://huggingface.co/blog/feed.xml
+
+  # Curated AI builders (systems/lessons over hype)
+  - name: simon_willison
+    url: https://simonwillison.net/atom/everything/
+  - name: latent_space
+    url: https://www.latent.space/feed
+  - name: eugene_yan
+    url: https://eugeneyan.com/rss/
+  - name: chip_huyen
+    url: https://huyenchip.com/feed.xml
+  - name: hamel_husain
+    url: https://hamel.dev/rss.xml
+  - name: jason_liu
+    url: https://jxnl.co/rss.xml
+  - name: lilian_weng
+    url: https://lilianweng.github.io/index.xml
+  - name: nathan_lambert
+    url: https://www.interconnects.ai/feed
+  - name: sebastian_raschka
+    url: https://sebastianraschka.com/rss_feed.xml
+
+  # Newsletters
+  - name: the_batch
+    url: https://www.deeplearning.ai/the-batch/feed/
+  - name: bens_bites
+    url: https://bensbites.beehiiv.com/feed
+
+apis:
+  arxiv:
+    base_url: http://export.arxiv.org/api/query
+    categories: [cs.CL, cs.AI]
+    max_results: 25
+  hacker_news:
+    base_url: https://hn.algolia.com/api/v1/search_by_date
+    query: "LLM OR RAG OR agents OR AI"
+  github_trending:
+    # unofficial API — https://github.com/huchenme/github-trending-api
+    base_url: https://gh-trending-api.herokuapp.com/repositories
+    topics: [llm, rag, agents, ai]
+
+notion:
+  # requires NOTION_TOKEN env var + a page/database ID from the user — see notion_notes.py
+  database_id: ""  # TODO: fill in once provided

@@ -1,0 +1,20 @@
+audience:
+  description: >
+    AI peers and practical builders. Technical but readable.
+    Implementation-focused. Prefer lessons, systems, and usable ideas
+    over hype and announcement-heavy content.
+  traits:
+    - ai_peers
+    - practical_builders
+    - technical_but_readable
+    - implementation_focused
+    - lessons_and_systems_over_hype
+
+curator_questions:
+  - "Is this relevant for the current audience?"
+  - "Is this actionable?"
+  - "Can the user add an original angle?"
+  - "Is this builder content or just noise?"
+  - "Does this fit the current sprint focus?"
+
+sprint_focus: ""  # fill in per review cycle, e.g. "agentic RAG", "eval tooling"

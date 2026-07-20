@@ -1,0 +1,8 @@
+.env
+data/*.json
+data/ledger.db
+inbox/*.csv
+outputs/*.md
+__pycache__/
+*.pyc
+.venv/
