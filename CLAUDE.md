@@ -6,6 +6,22 @@ Reference: `linkedin_content_system_proposal.docx` (original proposal) for full 
 
 A daily, cron-triggered pipeline that collects AI/LLM signals from the web plus the user's own Notion notes, filters them for the user's current LinkedIn audience, checks a performance ledger of past posts, and outputs **2 finished LinkedIn post options** (full copy + a recommended format — carousel / PDF one-pager / sticky-note graphic / single image / text-only) for the user to choose from. It is a chief-of-staff workflow, not a generic writing assistant and not a posting bot — the user always makes the final call, and nothing is ever posted automatically.
 
+## Build status
+
+Update this section as work lands — it's the fastest way to answer "what's actually built" without re-deriving it from git log.
+
+| Layer | Status | Notes |
+|---|---|---|
+| Signal Collector | **Built, tested live, merged** (PR #1) | Pure collection, zero LLM calls — see tech stack note below |
+| LinkedIn Curator | **Built, tested live, merged** (PR #2) | Verified against a real run: 38/82 raw signals kept |
+| Output Composer (no format rec) | **Built, not yet run or committed** | `composer.py` exists on disk, syntax-checked only — never executed against the live API |
+| Performance Ledger | Not started | |
+| Review Layer | Not started | |
+| Format recommendation in Composer | Not started | Deliberately deferred — build order puts a plain-copy Composer first |
+| Cron scheduling | Not started | |
+
+Repo: `github.com/kunalkumar-ai/linkedin_content_system`. Git workflow in active use: feature branch → commit → push → `gh pr create` → merge only on explicit user go-ahead (never auto-merged).
+
 ## Explicit v1 scope
 
 **In scope:**
@@ -25,7 +41,7 @@ A daily, cron-triggered pipeline that collects AI/LLM signals from the web plus 
 ## Tech stack
 
 - **Python** — explicit user choice, matches the rest of the user's projects (`rag_agent`, hackathon pipeline)
-- **Claude Sonnet 5** (Signal Collector, Performance Ledger parsing) and **Claude Opus** (Curator, Review, Output Composer) via the official `anthropic` Python SDK
+- **Claude Sonnet 5** (Performance Ledger parsing, not built yet) and **Claude Opus** (Curator, Review, Output Composer) via the official `anthropic` Python SDK — the design originally called for Sonnet 5 to normalize/summarize raw signals too, but that step was deliberately dropped from the Signal Collector as built: it's pure free collection with zero LLM calls, which turned out to be good enough going into the Curator
 - **Storage**: flat JSON files for per-run ephemeral state, SQLite for the persistent performance ledger
 - **Scheduling**: cron (system crontab), not a task queue — single daily run, no concurrency to manage
 - **No database beyond SQLite**, no web framework — this is a script pipeline, not a service
@@ -36,7 +52,7 @@ A daily, cron-triggered pipeline that collects AI/LLM signals from the web plus 
 cron (daily)
         │
         ▼
-[Signal Collector]  (Sonnet 5)
+[Signal Collector]  (no LLM call — pure free collection, as built)
    reads: config/sources.yaml (RSS/APIs), Notion notes
         │  raw_signals.json
         ▼
@@ -60,7 +76,7 @@ Local markdown file (user reviews manually)
 
 | Component | Responsibility | Input | Output | Model |
 |---|---|---|---|---|
-| Signal Collector | Fetch + normalize raw signals from RSS/APIs + Notion notes | `config/sources.yaml`, Notion API | `data/raw_signals.json` | Sonnet 5 |
+| Signal Collector | Fetch raw signals from RSS/APIs + Notion notes | `config/sources.yaml`, Notion API | `data/raw_signals.json` | none (as built) |
 | LinkedIn Curator | Filter signals for audience/sprint fit | `raw_signals.json`, `config/audience.yaml` | `data/curated_candidates.json` | Opus |
 | Performance Ledger | Parse CSV exports into structured post history | `inbox/*.csv` | `data/ledger.db` (SQLite) | Sonnet 5 |
 | Review Layer | Extract what worked/didn't from history | `ledger.db` + `curated_candidates.json` | `data/insights.json` | Opus |
@@ -91,17 +107,17 @@ linkedin_content_system/
 ├── inbox/                   # user drops LinkedIn CSV exports here
 ├── outputs/                 # generated markdown output per run
 ├── signals/
-│   ├── rss_fetcher.py       # RSS feed fetching (builders, newsletters, lab blogs)
-│   ├── arxiv_fetcher.py
-│   ├── hn_fetcher.py
-│   ├── github_trending_fetcher.py
-│   └── notion_notes.py      # requires NOTION_TOKEN env var
-├── signal_collector.py      # orchestrates signals/* → raw_signals.json
-├── curator.py
-├── ledger.py
-├── review.py
-├── composer.py
-├── run.py                   # daily entry point, calls all 5 steps in order
+│   ├── rss_fetcher.py       # built — RSS feed fetching (builders, newsletters, lab blogs)
+│   ├── arxiv_fetcher.py     # built
+│   ├── hn_fetcher.py        # built
+│   ├── github_trending_fetcher.py  # built
+│   └── notion_notes.py      # built — stub, fails cleanly until NOTION_TOKEN + database_id/page_id set
+├── signal_collector.py      # built — orchestrates signals/* → raw_signals.json
+├── curator.py                # built, tested live
+├── composer.py                # built, NOT yet run against the live API or committed
+├── ledger.py                  # not started
+├── review.py                  # not started
+├── run.py                   # not started — daily entry point, calls all steps in order once they all exist
 └── requirements.txt
 ```
 
@@ -123,6 +139,12 @@ linkedin_content_system/
 | CSV-export-based ledger, not scraping | LinkedIn has no public API for personal post analytics; a manual CSV export is the only zero-ToS-risk option. |
 | Builder/creator signal via RSS, not LinkedIn/X scraping | No public API for reading others' feeds on either platform; scraping violates ToS and breaks constantly for low reliability payoff. Substituted with the builders' own blogs/newsletters, which mostly have RSS. |
 | Local markdown file output (not email/Slack) for v1 | No delivery channel had been decided; defaulted to the simplest option with no external service to configure. Revisit once the pipeline itself is validated. |
+| Signal Collector does no LLM normalization (built without the originally-planned Sonnet 5 step) | Raw items were clean enough structurally that the Curator's Opus call could work directly off them; adding a summarization pass would be a second paid call for marginal benefit. Revisit if Curator prompt size becomes a problem. |
+| RSS feed URLs verified against live page source before shipping, not guessed from convention | 5 of the original 14 URLs were wrong despite looking plausible (e.g. `hamel.dev/rss.xml` 404s — real path is `/index.xml`, only discoverable via the site's own `<link rel="alternate">` tag). Two sources (Anthropic news, The Batch) turned out to have no public RSS feed at all and were dropped rather than shipped broken. |
+| RSS fetcher applies a recency cutoff (`rss_lookback_days: 3` in `config/sources.yaml`) | OpenAI's and Hugging Face's blog feeds serve their entire history, not just recent posts — first uncapped run pulled 2,487 items instead of the ~90 actually relevant to a daily cadence. Also protects the (paid) Curator step downstream from an inflated prompt. |
+| GitHub source queries one topic per request instead of one `OR`-joined query | GitHub's REST Search API doesn't support `OR` across qualifiers — it either 422s or silently matches 0 results depending on how it's phrased. Per-topic queries, deduped by repo, actually work. |
+| Curator/Composer use a forced tool call (`tool_choice`) for structured output, not prompt-only JSON | Same reliability principle as `eu_ai_act` — enforces the output shape at the API level instead of hoping the model formats JSON correctly. |
+| Curator/Composer explicitly check `response.stop_reason` before trusting output | A `max_tokens` cap that's too low for the schema size truncates the tool-call JSON silently — the SDK returns an empty/unusable `tool_use.input` rather than raising an error. Caught this in the Curator's first live run (default 4096 was way too low for ~82 items; raised to 16000). The Composer checks for this explicitly and raises rather than writing bad output. |
 
 ## Build order
 
